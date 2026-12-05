@@ -258,7 +258,8 @@ silent! highlight DiagnosticUnderlineInfo gui=undercurl guisp=#7fa9de cterm=unde
 silent! highlight DiagnosticUnderlineHint gui=undercurl guisp=#82c4d4 cterm=underline
 
 " 内置终端 16 色跟随主题
-let g:terminal_color_0 = '#3e3e4c'
+" 颜色 0 用灰色背景黑，显示高亮注释等适用
+let g:terminal_color_0 = '#6c6c7e'
 let g:terminal_color_1 = '#e5748a'
 let g:terminal_color_2 = '#82c79a'
 let g:terminal_color_3 = '#d6bc84'

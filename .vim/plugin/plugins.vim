@@ -16,6 +16,10 @@ function! s:VimoreLspRegister() abort
     if !exists('*LspAddServer')
         return
     endif
+    " 不让 LSP 插件覆盖 <CR>，否则括号拆分映射会失效
+    if exists('*LspOptionsSet')
+        call LspOptionsSet({'noNewlineInCompletion': v:true})
+    endif
     call LspAddServer([
         \ {
         \   'name': 'clangd',

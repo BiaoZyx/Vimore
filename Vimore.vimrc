@@ -1273,6 +1273,7 @@ augroup VimoreLspMaps
     autocmd User LspAttached nnoremap <buffer> <silent> <C-k> <Cmd>LspHover<CR>
     autocmd User LspAttached nnoremap <buffer> <silent> ]d <Cmd>LspDiag next<CR>
     autocmd User LspAttached nnoremap <buffer> <silent> [d <Cmd>LspDiag prev<CR>
+    autocmd User LspAttached inoremap <buffer> <silent><expr> <CR> pumvisible() ? "\<C-y>" : SmartEnter()
     autocmd User LspDetached for s:key in ['gd','gD','K','gr','gi','<C-k>',']d','[d'] | execute 'silent! unmap <buffer> ' . s:key | endfor
 augroup END
 

@@ -487,12 +487,8 @@ inoremap <silent> { <C-r>=SmartCondition('{')<CR>
 " 特殊映射
 function! SmartCondition(char)
     if a:char == '{'
-        " 花括号：C/C++/CSS 中不补全
-        if &filetype =~? 'c\|cpp\|css'
-            return '{'
-        else
-            return SmartPair('{', '}')
-        endif
+        " 花括号统一自动补全，和 NeoVim 版保持一致
+        return SmartPair('{', '}')
     elseif a:char == '<'
         " 小于号：仅在 HTML/XML 中补全
         if &filetype =~? 'xml\|html\|xhtml'

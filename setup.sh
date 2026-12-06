@@ -150,7 +150,14 @@ case "$MODE" in
         set_author_email "$TARGET/Vimore.vimrc"
         log "copied config to $TARGET"
 
-        # 可选 LSP 片段用独立文件名，避免覆盖用户自己的 plugins.vim
+        # 可选 LSP：装插件本体到 pack/lsp/start，并装注册片段。
+        # 用 tar 排除 .git（其中 pack 文件是只读的，cp -R 会失败）。
+        if [ -d "$ROOT/.vim/pack/lsp/start/lsp" ]; then
+            mkdir -p "$HOME/.vim/pack/lsp/start"
+            (cd "$ROOT/.vim/pack/lsp/start" && tar -cf - --exclude='lsp/.git' lsp) \
+                | (cd "$HOME/.vim/pack/lsp/start" && tar -xf -)
+            log "installed optional LSP plugin: ~/.vim/pack/lsp/start/lsp"
+        fi
         if [ -f "$ROOT/.vim/plugin/plugins.vim" ]; then
             mkdir -p "$HOME/.vim/plugin"
             backup_plugin

@@ -90,7 +90,7 @@ ln -s ~/.vim/vimore/Vimore.vimrc ~/.vimrc
 - 文档类文件（Markdown / text / org / gitcommit 等）自动软换行且不显示开头折行提示符 `↪`；`F7` 手动切换 wrap 时同样遵循
 
 ### 编辑
-- 智能括号 / 引号补全：`(` `[` `"` 自动配对，`<` 只在 HTML/XML 里配对，`{` 除 C/C++/CSS 外配对
+- 智能括号 / 引号补全：`(` `[` `"` 自动配对，`<` 只在 HTML/XML 里配对，`{` 统一自动配对
 - 智能退格：成对删除 `()` `[]` `{}` `""` `''`
 - 括号操作：`<Leader>b d` 只删包裹符号、`<Leader>b c` 换符号、`<Leader>b a` 给选区加括号；连内容删用 `daX`
 - 缩进按语言分配：Web/配置/脚本 2 格，系统语言 4 格，Go 用 tab（显示 4），Makefile tab 8；6 格不作为基础宽度

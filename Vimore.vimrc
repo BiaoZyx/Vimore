@@ -1270,7 +1270,13 @@ function! ToggleWrap() abort
     let b:vimore_wrap_override = 1
     setlocal wrap!
     if &l:wrap
-        setlocal linebreak showbreak=↪
+        setlocal linebreak
+        " 文档语言永远不显示折行提示符，包括 F7 手动开启 wrap
+        if index(s:text_fts, &filetype) >= 0
+            setlocal showbreak=
+        else
+            setlocal showbreak=↪
+        endif
     else
         setlocal nolinebreak showbreak=
     endif

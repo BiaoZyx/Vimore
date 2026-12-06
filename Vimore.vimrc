@@ -1262,6 +1262,20 @@ nnoremap <silent> <F9> gg=G
 nnoremap <silent> <F10> <Cmd>call FormatCode()<CR>
                             " 自动格式化
 
+" 可选 LSP 附加后启用和 NeoVim 一致的键位
+augroup VimoreLspMaps
+    autocmd!
+    autocmd User LspAttached nnoremap <buffer> <silent> gd <Cmd>LspGotoDefinition<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> gD <Cmd>LspGotoDeclaration<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> K <Cmd>LspHover<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> gr <Cmd>LspShowReferences<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> gi <Cmd>LspGotoImpl<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> <C-k> <Cmd>LspHover<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> ]d <Cmd>LspDiag next<CR>
+    autocmd User LspAttached nnoremap <buffer> <silent> [d <Cmd>LspDiag prev<CR>
+    autocmd User LspDetached for s:key in ['gd','gD','K','gr','gi','<C-k>',']d','[d'] | execute 'silent! unmap <buffer> ' . s:key | endfor
+augroup END
+
 function! ToggleWrap() abort
     let b:vimore_wrap_override = 1
     setlocal wrap!
@@ -2155,6 +2169,19 @@ let g:leader_menu = {
             \ 'e': ['Edit config',     ':e $MYVIMRC<CR>'],
             \ },
             \ '/':  ['Toggle comment',  function('ToggleCommentSmart')],
+            \ 'l':  {
+            \ 'name': 'LSP (optional plugin)',
+            \ 'd': ['Go to definition', ':LspGotoDefinition<CR>'],
+            \ 'D': ['Go to declaration', ':LspGotoDeclaration<CR>'],
+            \ 'h': ['Hover docs',       ':LspHover<CR>'],
+            \ 'r': ['Rename symbol',    ':LspRename<CR>'],
+            \ 'a': ['Code action',      ':LspCodeAction<CR>'],
+            \ 'f': ['Format',           ':LspFormat<CR>'],
+            \ 'e': ['Line diagnostics', ':LspDiag current<CR>'],
+            \ 'q': ['Diagnostics list', ':LspDiagShow<CR>'],
+            \ 'n': ['Next diagnostic',  ':LspDiag next<CR>'],
+            \ 'p': ['Prev diagnostic',  ':LspDiag prev<CR>'],
+            \ },
             \ '?':  ['Open tutorial',   ':VimoreTutor<CR>'],
             \ 'F':  ['Find file',       function('s:FindFile')],
             \ 'b':  {

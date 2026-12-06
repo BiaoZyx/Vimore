@@ -10,8 +10,12 @@ if has('vim9script')
     endif
 endif
 
-" 用命令行注册，没有插件时不会报 E117
-if exists('*LspAddServer')
+" 注册服务器：插件在 LspSetup 事件里才定义 LspAddServer()，
+" 而这个 plugin 文件比 pack 里的插件先加载，所以必须用事件回调。
+function! s:VimoreLspRegister() abort
+    if !exists('*LspAddServer')
+        return
+    endif
     call LspAddServer([
         \ {
         \   'name': 'clangd',
@@ -32,4 +36,19 @@ if exists('*LspAddServer')
         \   'args': ['start']
         \ }
         \ ])
+endfunction
+
+augroup VimoreLspRegister
+    autocmd!
+    autocmd User LspSetup call s:VimoreLspRegister()
+augroup END
+
+" 如果用户已经先加载了插件（比如放到 opt 里手动 packadd），立即注册一次
+call s:VimoreLspRegister()
+
+" 某些启动方式（-es、-S 脚本）VimEnter 不会触发，显式启用一次
+if exists('*LspEnable')
+    call LspEnable()
+else
+    call timer_start(0, {-> exists('*LspEnable') ? LspEnable() : 0})
 endif

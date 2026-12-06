@@ -1024,13 +1024,13 @@ function! SmartEnter()
         let after = line[col]
         let pairs = {'{': '}', '(': ')', '[': ']'}
         if has_key(pairs, before) && after == pairs[before]
-            call timer_start(0, function('SplitPair'))
+            call timer_start(0, {-> SplitPair()})
             return "\<Ignore>"
         endif
     endif
 
     if !empty(s:ContainerAtEnd(line, col))
-        call timer_start(0, function('SplitContainerEnd'))
+        call timer_start(0, {-> SplitContainerEnd()})
         return "\<Ignore>"
     endif
 

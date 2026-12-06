@@ -87,6 +87,7 @@ ln -s ~/.vim/vimore/Vimore.vimrc ~/.vimrc
 - 自定义标签栏：标签名截断、修改标记、当前标签高亮
 - 行尾空格显示成淡灰 `·` + 保存时自动清理
 - `colorcolumn=120` 边界线
+- 文档类文件（Markdown / text / org / gitcommit 等）自动软换行且不显示开头折行提示符 `↪`；`F7` 手动切换 wrap 时同样遵循
 
 ### 编辑
 - 智能括号 / 引号补全：`(` `[` `"` 自动配对，`<` 只在 HTML/XML 里配对，`{` 除 C/C++/CSS 外配对

@@ -52,7 +52,7 @@ external formatters/checkers for F8/F10.
 | `F2` | Toggle paste mode (Normal and Insert) |
 | `F3` / `F4` | File explorer / vertical file explorer |
 | `F5` / `F6` | Run / debug current file in a terminal |
-| `F7` | Toggle line wrap (current window) |
+| `F7` | Toggle line wrap (documents never show the `↪` break marker) |
 | `F8` / `F10` | Async code check / format |
 | `F9` | Basic indent (`gg=G`) |
 

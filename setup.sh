@@ -144,7 +144,9 @@ case "$MODE" in
         mkdir -p "$TARGET"
         cp "$ROOT/Vimore.vimrc" "$ROOT/VimMaze.vim" "$ROOT/README.md" \
            "$ROOT/README.en.md" "$TARGET/"
-        cp -R "$ROOT/tutor" "$ROOT/.vim" "$TARGET/"
+        # 不复制仓库里的 .vim/：其中含只读的 .git pack 文件；
+        # 需要的 LSP 片段下面单独安装到 ~/.vim/plugin/。
+        cp -R "$ROOT/tutor" "$TARGET/"
         set_author_email "$TARGET/Vimore.vimrc"
         log "copied config to $TARGET"
 

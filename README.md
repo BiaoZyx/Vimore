@@ -105,6 +105,8 @@ ln -s ~/.vim/vimore/Vimore.vimrc ~/.vimrc
 - 普通运算符保持正文颜色（NeoVim 版会把 C 指针 `*` 单独染蓝）
 - `<Leader>hh` 取消高亮
 
+- `SPC l I`：为 C/C++ 项目生成 `.clangd`（含本地 include 目录，忽略失效的 compile_commands.json）
+
 ### 终端
 
 - 在 `()` `[]` `{}` 中间回车拆三行；在数组等容器末尾回车把右括号挪到下一行
@@ -192,7 +194,7 @@ Vim 版**不需要** `colors/` 目录，单文件就是完全体。
 let g:vimore_autochdir = 0        " 1 = 进文件时自动 cd 到文件目录（默认关）
 let g:vimore_strip_whitespace = 1 " 0 = 保存时不清理行尾空格
 let g:vimore_show_extra_whitespace = 1 " 0 = 不显示行尾空格的 ·
-let g:vimore_menu_timeout = 3000  " 菜单无操作后自动关闭的毫秒数
+let g:vimore_menu_timeout = 3000  " 仅可视模式菜单；普通模式菜单一直停留
 ```
 
 ---

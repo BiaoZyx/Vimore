@@ -2130,6 +2130,50 @@ endfunction
 command! VimoreHealth call VimoreHealth()
 command! VimoreKeys call s:ShowKeys()
 
+function! s:SetupClangd() abort
+    let cwd = expand('%:p:h')
+    let root = ''
+    if executable('git')
+        let root = substitute(system('git -C ' . shellescape(cwd) . ' rev-parse --show-toplevel'), '\n$', '', '')
+    endif
+    if root ==# '' || !isdirectory(root)
+        let root = fnamemodify(cwd, ':h')
+    endif
+
+    let dirs = [root]
+    for name in ['include', 'src', 'lib', 'libs', 'third_party', 'extern']
+        let p = root . '/' . name
+        if isdirectory(p) && index(dirs, p) < 0
+            call add(dirs, p)
+        endif
+    endfor
+    for sub in split(glob(root . '/*'), "\n")
+        if isdirectory(sub) && index(dirs, sub) < 0
+            call add(dirs, sub)
+        endif
+        let inc = sub . '/include'
+        if isdirectory(inc) && index(dirs, inc) < 0
+            call add(dirs, inc)
+        endif
+    endfor
+
+    let lines = ['CompileFlags:', '  CompilationDatabase: none', '  Add:', '    - -std=c23']
+    for d in dirs
+        call add(lines, '    - -I' . d)
+    endfor
+    call add(lines, '')
+
+    let path = root . '/.clangd'
+    let question = filereadable(path) ? 'Overwrite ' . path . '?' : 'Write ' . path . '?'
+    if confirm(question, "&Yes\n&No") != 1
+        echo 'vimore: cancelled'
+        return 0
+    endif
+    call writefile(lines, path)
+    echo 'vimore: wrote ' . path
+    return 1
+endfunction
+
 function! s:FindFile() abort
     let files = split(glob('**/*', 1), "\n")
     if !empty(files)
@@ -2182,6 +2226,7 @@ let g:leader_menu = {
             \ 'q': ['Diagnostics list', ':LspDiagShow<CR>'],
             \ 'n': ['Next diagnostic',  ':LspDiag next<CR>'],
             \ 'p': ['Prev diagnostic',  ':LspDiag prev<CR>'],
+            \ 'I': ['Generate .clangd', function('s:SetupClangd')],
             \ },
             \ '?':  ['Open tutorial',   ':VimoreTutor<CR>'],
             \ 'F':  ['Find file',       function('s:FindFile')],
@@ -2377,7 +2422,8 @@ function! s:LeaderPrompt(...)
 
     let menu = g:leader_menu
     let prefix = ''
-    let timeout = get(g:, 'vimore_menu_timeout', 3000)
+    " 普通模式菜单一直停留；只有可视模式用超时自动关闭
+    let timeout = save_visual ? get(g:, 'vimore_menu_timeout', 3000) : 0
 
     while 1
         let lines = s:RenderMenu(menu, prefix)

@@ -2196,9 +2196,10 @@ function! s:FuzzyFiles() abort
             endif
         endif
     endif
-    for f in split(glob('**/*', 1), "\n")
-        if !isdirectory(f) && f !~# '/\.git/' && f !~# '/node_modules/'
-            call add(files, f)
+    " 不在 git 仓库时只列当前目录，避免在家目录递归扫描
+    for f in split(glob('*', 1), "\n")
+        if f !~# '/\.git$' && f !~# '/node_modules$'
+            call add(files, isdirectory(f) ? f . '/' : f)
         endif
     endfor
     call sort(files)

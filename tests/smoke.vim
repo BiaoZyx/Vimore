@@ -73,6 +73,13 @@ call setline(1, 'foo((bar))')
 call cursor(1, 6)
 call s:Check('更换包裹符号', ChangeSurroundTo('"'), 1)
 call s:Check('更换后保留内容', getline(1), 'foo("bar")')
+" shebang 检查
+enew! | file /tmp/vimore-shebang.py | setlocal filetype=python | doautocmd BufNewFile
+call s:Check('shebang python', getline(1), '#!/usr/bin/env python3')
+enew! | file /tmp/vimore-shebang.sh | setlocal filetype=sh | doautocmd BufNewFile
+call s:Check('shebang sh', getline(1), '#!/bin/sh')
+enew! | file /tmp/vimore-shebang.lua | setlocal filetype=lua | doautocmd BufNewFile
+call s:Check('shebang lua', getline(1), '#!/usr/bin/env lua')
 bwipeout!
 bwipeout!
 execute 'edit ' . fnameescape(s:tmp . '/x.bash')

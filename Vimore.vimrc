@@ -2000,23 +2000,32 @@ function! ChangeSurroundTo(newchar) abort
     if close ==# ''
         return 0
     endif
+
+    " 选离光标最近的一对（最内层），而不是按固定顺序挑外层括号
+    let best = []
     for ch in ['(', '[', '{', '"', "'", '<']
         let pos = s:FindSurround(ch)
-        if !empty(pos)
-            let line = getline('.')
-            call setline('.', strpart(line, 0, pos[1]) . strpart(line, pos[1]+1))
-            let line = getline('.')
-            call setline('.', strpart(line, 0, pos[0]) . strpart(line, pos[0]+1))
-            let line = getline('.')
-            let clp = pos[1] - 1
-            call setline('.', strpart(line, 0, clp) . close . strpart(line, clp))
-            let line = getline('.')
-            call setline('.', strpart(line, 0, pos[0]) . a:newchar . strpart(line, pos[0]))
-            return 1
+        if !empty(pos) && (empty(best) || pos[0] > best[0])
+            let best = pos
         endif
     endfor
-    echo 'vimore: No surrounding pair'
-    return 0
+    if empty(best)
+        echo 'vimore: No surrounding pair'
+        return 0
+    endif
+
+    let pos = best
+    let line = getline('.')
+    call setline('.', strpart(line, 0, pos[1]) . strpart(line, pos[1]+1))
+    let line = getline('.')
+    call setline('.', strpart(line, 0, pos[0]) . strpart(line, pos[0]+1))
+    let line = getline('.')
+    let clp = max([0, min([pos[1] - 1, len(line)])])
+    call setline('.', strpart(line, 0, clp) . close . strpart(line, clp))
+    let line = getline('.')
+    let op = max([0, min([pos[0], len(line)])])
+    call setline('.', strpart(line, 0, op) . a:newchar . strpart(line, op))
+    return 1
 endfunction
 
 function! ChangeSurroundCode(code) abort
@@ -2174,17 +2183,117 @@ function! s:SetupClangd() abort
     return 1
 endfunction
 
-function! s:FindFile() abort
-    let files = split(glob('**/*', 1), "\n")
-    if !empty(files)
-        let pick = inputlist(['Open file:'] + map(copy(files), 'v:val'))
-        if pick > 0 && pick <= len(files)
-            execute 'edit ' . fnameescape(files[pick - 1])
-            return
-        endif
+let s:finder = {'active': 0, 'files': [], 'matches': [], 'query': '', 'selected': 1}
+
+function! s:FuzzyMatch(query, text) abort
+    if a:query ==# ''
+        return 1
     endif
-    " 没结果或用户取消时回退到文件浏览器
-    Explore
+    let qi = 0
+    for i in range(0, len(a:text) - 1)
+        if tolower(strpart(a:text, i, 1)) ==# tolower(strpart(a:query, qi, 1))
+            let qi += 1
+            if qi >= len(a:query)
+                return 1
+            endif
+        endif
+    endfor
+    return 0
+endfunction
+
+function! s:FinderRedraw(id) abort
+    let s:finder.matches = []
+    for f in s:finder.files
+        if s:FuzzyMatch(s:finder.query, f)
+            call add(s:finder.matches, f)
+        endif
+        if len(s:finder.matches) >= 200
+            break
+        endif
+    endfor
+    if s:finder.selected > max([1, len(s:finder.matches)])
+        let s:finder.selected = 1
+    endif
+
+    let lines = ['> ' . s:finder.query . '  (' . len(s:finder.matches) . ' files)']
+    let idx = 1
+    for f in s:finder.matches
+        call add(lines, (idx == s:finder.selected ? '* ' : '  ') . f)
+        let idx += 1
+    endfor
+    call popup_settext(a:id, lines)
+endfunction
+
+function! s:FinderFilter(id, key) abort
+    if a:key ==# "\<Esc>"
+        call popup_close(a:id)
+        let s:finder.active = 0
+        return 1
+    endif
+    if a:key ==# "\<CR>"
+        let file = get(s:finder.matches, s:finder.selected - 1, '')
+        call popup_close(a:id)
+        let s:finder.active = 0
+        if file !=# ''
+            execute 'edit ' . fnameescape(file)
+        endif
+        return 1
+    endif
+    if a:key ==# "\<BS>"
+        let s:finder.query = strpart(s:finder.query, 0, len(s:finder.query) - 1)
+        let s:finder.selected = 1
+        call s:FinderRedraw(a:id)
+        return 1
+    endif
+    if a:key ==# "\<C-u>"
+        let s:finder.query = ''
+        let s:finder.selected = 1
+        call s:FinderRedraw(a:id)
+        return 1
+    endif
+    if a:key ==# "\<C-n>" || a:key ==# "\<C-p>" || a:key ==# "\<Down>" || a:key ==# "\<Up>"
+        let step = (a:key ==# "\<C-n>" || a:key ==# "\<Down>") ? 1 : -1
+        let s:finder.selected = max([1, min([max([1, len(s:finder.matches)]), s:finder.selected + step])])
+        call s:FinderRedraw(a:id)
+        return 1
+    endif
+    if a:key =~# '^[\w./_-]$'
+        let s:finder.query .= a:key
+        let s:finder.selected = 1
+        call s:FinderRedraw(a:id)
+        return 1
+    endif
+    return 1
+endfunction
+
+function! s:FindFile() abort
+    if s:finder.active
+        return
+    endif
+    let s:finder.files = []
+    for f in split(glob('**/*', 1), "\n")
+        if !isdirectory(f) && f !~# '/\.git/' && f !~# '/node_modules/'
+            call add(s:finder.files, f)
+        endif
+    endfor
+    call sort(s:finder.files)
+    let s:finder.query = ''
+    let s:finder.selected = 1
+    let s:finder.active = 1
+
+    let width = min([100, &columns - 4])
+    let height = min([20, &lines - 6])
+    let id = popup_create(['> '], {
+                \ 'title': ' Find file ',
+                \ 'line': (&lines - height) / 2,
+                \ 'col': (&columns - width) / 2,
+                \ 'minwidth': width,
+                \ 'maxwidth': width,
+                \ 'maxheight': height,
+                \ 'border': [],
+                \ 'filter': function('s:FinderFilter'),
+                \ })
+    call s:FinderRedraw(id)
 endfunction
 
 let g:leader_menu = {
@@ -2229,7 +2338,7 @@ let g:leader_menu = {
             \ 'I': ['Generate .clangd', function('s:SetupClangd')],
             \ },
             \ '?':  ['Open tutorial',   ':VimoreTutor<CR>'],
-            \ 'F':  ['Find file',       function('s:FindFile')],
+            \ 'F':  ['Find file (fuzzy)', function('s:FindFile')],
             \ 'b':  {
             \ 'name': 'Brackets',
             \ 'd': {

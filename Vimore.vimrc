@@ -2185,6 +2185,26 @@ endfunction
 
 let s:finder = {'active': 0, 'files': [], 'matches': [], 'query': '', 'selected': 1}
 
+function! s:FuzzyFiles() abort
+    let files = []
+    if executable('git')
+        let root = substitute(system('git rev-parse --show-toplevel'), '\n$', '', '')
+        if root !=# '' && isdirectory(root)
+            let listed = split(system('git -C ' . shellescape(root) . ' ls-files'), "\n")
+            if v:shell_error == 0 && !empty(listed)
+                return listed
+            endif
+        endif
+    endif
+    for f in split(glob('**/*', 1), "\n")
+        if !isdirectory(f) && f !~# '/\.git/' && f !~# '/node_modules/'
+            call add(files, f)
+        endif
+    endfor
+    call sort(files)
+    return files
+endfunction
+
 function! s:FuzzyMatch(query, text) abort
     if a:query ==# ''
         return 1
@@ -2266,17 +2286,34 @@ function! s:FinderFilter(id, key) abort
     return 1
 endfunction
 
+function! s:FzfFound(input, output, job, status) abort
+    let lines = filereadable(a:output) ? readfile(a:output) : []
+    silent! close
+    call delete(a:input)
+    call delete(a:output)
+    if !empty(lines) && lines[0] !=# ''
+        execute 'edit ' . fnameescape(lines[0])
+    endif
+endfunction
+
 function! s:FindFile() abort
     if s:finder.active
         return
     endif
-    let s:finder.files = []
-    for f in split(glob('**/*', 1), "\n")
-        if !isdirectory(f) && f !~# '/\.git/' && f !~# '/node_modules/'
-            call add(s:finder.files, f)
-        endif
-    endfor
-    call sort(s:finder.files)
+    if executable('fzf') && get(g:, 'vimore_use_fzf', 1)
+        let input = tempname()
+        let output = tempname()
+        call writefile(s:FuzzyFiles(), input)
+        let cmd = 'fzf --reverse < ' . shellescape(input) . ' > ' . shellescape(output)
+        botright new
+        call term_start(['sh', '-c', cmd], {
+                    \ 'curwin': 1,
+                    \ 'exit_cb': function('s:FzfFound', [input, output]),
+                    \ })
+        startinsert
+        return
+    endif
+    let s:finder.files = s:FuzzyFiles()
     let s:finder.query = ''
     let s:finder.selected = 1
     let s:finder.active = 1

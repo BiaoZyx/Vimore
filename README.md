@@ -191,6 +191,7 @@ Vim 版**不需要** `colors/` 目录，单文件就是完全体。
 在 `source` 本配置之前（或直接改文件顶部）可以设置：
 
 ```vim
+let g:vimore_use_fzf = 1            " 0 = 用内置模糊查找而非 fzf
 let g:vimore_autochdir = 0        " 1 = 进文件时自动 cd 到文件目录（默认关）
 let g:vimore_strip_whitespace = 1 " 0 = 保存时不清理行尾空格
 let g:vimore_show_extra_whitespace = 1 " 0 = 不显示行尾空格的 ·

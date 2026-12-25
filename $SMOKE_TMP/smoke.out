@@ -1,0 +1,41 @@
+FAIL shortmess got='ltToOCF' want='aoOtT'
+ok C-t 保持默认
+ok j/k 保持默认
+FAIL 插入 C-s 留在插入模式 got=0 want=1
+FAIL F2 有普通模式映射 got=0 want=1
+FAIL 菜单入口 got=0 want=1
+FAIL 自动 cd 默认关闭 got=-1 want=0
+FAIL 傀儡配色名 got='' want='vimore'
+ok 光标行不是下划线
+FAIL 行尾空格显示为 · got=0 want=1
+ok 工作目录后缀
+FAIL 命令 VimoreMenu got=0 want=2
+FAIL 命令 VimoreTutor got=0 want=2
+FAIL 命令 VimMaze got=0 want=2
+FAIL 命令 VimoreHealth got=0 want=2
+FAIL 命令 VimoreKeys got=0 want=2
+FAIL updatetime got=1 want=250
+FAIL splitright/splitbelow got=0 want=1
+FAIL 缩进 json got=0 want=1
+ok 缩进 python
+FAIL 缩进 go got=0 want=1
+FAIL 缩进 make got=0 want=1
+FAIL Go package got='' want='package my_proj'
+FAIL Go 头 Doxygen 字段 got=0 want=1
+FAIL cc 文件头 got='' want='/**'
+FAIL cc 头 Doxygen 字段 got=0 want=1
+FAIL 容器拆分第一项 got='' want='    1,'
+FAIL 容器拆分第二项 got='' want='    2,'
+FAIL 容器拆分第三项 got='' want='    3,'
+FAIL 容器拆分右括号 got='' want=']'
+FAIL 删除后保留内容 got='foo("bar")' want='foo(bar)'
+FAIL 更换后保留内容 got='foo((bar))' want='foo("bar")'
+FAIL shebang python got='' want='#!/usr/bin/env python3'
+FAIL shebang sh got='' want='#!/bin/sh'
+FAIL shebang lua got='' want='#!/usr/bin/env lua'
+FAIL bash 文件头 got='' want='#!/bin/sh'
+FAIL noexpandtab 拆分 got='' want='	'
+ok 清理空格可关闭
+FAIL 清理空格默认开启 got='x   ' want='x'
+ok AddPair 需要可视选区
+33 项检查失败

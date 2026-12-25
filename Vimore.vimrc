@@ -2183,27 +2183,100 @@ function! s:SetupClangd() abort
     return 1
 endfunction
 
-let s:finder = {'active': 0, 'files': [], 'matches': [], 'query': '', 'selected': 1}
+let s:finder = {'active': 0, 'root': '', 'files': [], 'matches': [], 'query': '', 'selected': 1}
 
+let s:finder_skip_dirs = ['.git', 'node_modules', '.cache', 'target', 'dist', 'build', '__pycache__', '.venv']
+
+function! s:FuzzyOpen(file) abort
+    if a:file ==# ''
+        return
+    endif
+    let path = a:file
+    if path[0] !=# '/' && s:finder.root !=# ''
+        let path = s:finder.root . '/' . path
+    endif
+    execute 'edit ' . fnameescape(path)
+endfunction
+
+" 递归列文件，优先 rg --files（比递归 glob 快两个数量级）；
+" -g '!.*' 排除 .cache/.local 等海量隐藏目录。
 function! s:FuzzyFiles() abort
-    let files = []
+    let root = getcwd()
     if executable('git')
-        let root = substitute(system('git rev-parse --show-toplevel'), '\n$', '', '')
-        if root !=# '' && isdirectory(root)
-            let listed = split(system('git -C ' . shellescape(root) . ' ls-files'), "\n")
-            if v:shell_error == 0 && !empty(listed)
-                return listed
+        let top = substitute(system('git rev-parse --show-toplevel'), '\n$', '', '')
+        if top !=# '' && isdirectory(top)
+            let root = top
+        endif
+    endif
+    let s:finder.root = root
+    let max_depth = get(g:, 'vimore_finder_max_depth', 0)
+    let limit = 20000
+
+    if executable('rg')
+        let args = ['rg', '--files', '--no-messages']
+        if max_depth > 0
+            call extend(args, ['--max-depth', string(max_depth)])
+        endif
+        call extend(args, ['-g', '!.*'])
+        for dir in s:finder_skip_dirs
+            call extend(args, ['-g', '!**/' . dir . '/**'])
+        endfor
+        call add(args, root)
+        let listed = systemlist(args)
+        if v:shell_error == 0 && !empty(listed)
+            let files = []
+            let prefix = root . '/'
+            for f in listed
+                if len(files) >= limit
+                    break
+                endif
+                let rel = strpart(f, len(prefix))
+                if rel !=# '' && rel !=# f
+                    call add(files, rel)
+                endif
+            endfor
+            if !empty(files)
+                return files
             endif
         endif
     endif
-    " 不在 git 仓库时只列当前目录，避免在家目录递归扫描
-    for f in split(glob('*', 1), "\n")
-        if f !~# '/\.git$' && f !~# '/node_modules$'
-            call add(files, isdirectory(f) ? f . '/' : f)
+
+    if executable('git') && root !=# getcwd() && isdirectory(root . '/.git')
+        let listed = systemlist(['git', '-C', root, 'ls-files'])
+        if v:shell_error == 0 && !empty(listed)
+            return listed[:limit - 1]
         endif
+    endif
+
+    " 兜底：find 限深度并剪掉重型目录
+    let args = ['find', root, '-maxdepth', string(max_depth > 0 ? max_depth : 6), '(']
+    for i in range(0, len(s:finder_skip_dirs) - 1)
+        if i > 0
+            call add(args, '-o')
+        endif
+        call extend(args, ['-name', s:finder_skip_dirs[i]])
     endfor
+    call extend(args, [')', '-prune', '-o', '-type', 'f', '-print'])
+    let listed = systemlist(args)
+    let files = []
+    if v:shell_error == 0
+        let prefix = root . '/'
+        for f in listed
+            if len(files) >= limit
+                break
+            endif
+            let rel = strpart(f, len(prefix))
+            if rel !=# '' && rel !=# f
+                call add(files, rel)
+            endif
+        endfor
+    endif
     call sort(files)
     return files
+endfunction
+
+function! VimoreFuzzyFiles() abort
+    return s:FuzzyFiles()
 endfunction
 
 function! s:FuzzyMatch(query, text) abort
@@ -2255,9 +2328,7 @@ function! s:FinderFilter(id, key) abort
         let file = get(s:finder.matches, s:finder.selected - 1, '')
         call popup_close(a:id)
         let s:finder.active = 0
-        if file !=# ''
-            execute 'edit ' . fnameescape(file)
-        endif
+        call s:FuzzyOpen(file)
         return 1
     endif
     if a:key ==# "\<BS>"
@@ -2292,9 +2363,7 @@ function! s:FzfFound(input, output, job, status) abort
     silent! close
     call delete(a:input)
     call delete(a:output)
-    if !empty(lines) && lines[0] !=# ''
-        execute 'edit ' . fnameescape(lines[0])
-    endif
+    call s:FuzzyOpen(get(lines, 0, ''))
 endfunction
 
 function! s:FindFile() abort
@@ -2305,7 +2374,7 @@ function! s:FindFile() abort
         let input = tempname()
         let output = tempname()
         call writefile(s:FuzzyFiles(), input)
-        let cmd = 'fzf --reverse < ' . shellescape(input) . ' > ' . shellescape(output)
+        let cmd = 'fzf --reverse --border=none --info=inline --prompt="> " < ' . shellescape(input) . ' > ' . shellescape(output)
         botright new
         call term_start(['sh', '-c', cmd], {
                     \ 'curwin': 1,

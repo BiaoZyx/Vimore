@@ -80,8 +80,9 @@ ln -s ~/.vim/vimore/Vimore.vimrc ~/.vimrc
 
 ## 主要特性
 
-`SPC F` 在 git 仓库里用 `git ls-files`；不在仓库里只列当前目录，
-避免在家目录递归扫描。要找项目深层文件，请先 `:cd` 到项目根。
+`SPC F` 用 `rg --files` 递归枚举文件（自动排除隐藏目录与构建缓存，
+没有 `rg` 时退回 `git ls-files` / 限深度 `find`），内嵌 fzf 直接过滤。
+在家目录也能快速递归查找；需要限制深度可设 `g:vimore_finder_max_depth`。
 
 
 ### 界面
@@ -196,6 +197,7 @@ Vim 版**不需要** `colors/` 目录，单文件就是完全体。
 
 ```vim
 let g:vimore_use_fzf = 1            " 0 = 用内置模糊查找而非 fzf
+let g:vimore_finder_max_depth = 0   " >0 限制 SPC F 递归深度（0 = 不限）
 let g:vimore_autochdir = 0        " 1 = 进文件时自动 cd 到文件目录（默认关）
 let g:vimore_strip_whitespace = 1 " 0 = 保存时不清理行尾空格
 let g:vimore_show_extra_whitespace = 1 " 0 = 不显示行尾空格的 ·

@@ -123,6 +123,19 @@ setfiletype c
 call s:Check('运行命令转义', GetRunCommand() =~# shellescape(expand('%:p')), 1)
 bwipeout!
 
+" SPC F 文件列表必须递归，且排除隐藏目录
+let s:oldcwd = getcwd()
+let s:froot = s:tmp . '/finder-tree'
+call mkdir(s:froot . '/sub/deep', 'p')
+call mkdir(s:froot . '/.hidden', 'p')
+call writefile(['x'], s:froot . '/sub/deep/nested.txt')
+call writefile(['x'], s:froot . '/.hidden/secret.txt')
+execute 'cd ' . fnameescape(s:froot)
+let s:ffiles = VimoreFuzzyFiles()
+call s:Check('SPC F 递归列出深层文件', index(s:ffiles, 'sub/deep/nested.txt') >= 0, 1)
+call s:Check('SPC F 跳过隐藏目录', index(s:ffiles, '.hidden/secret.txt') < 0, 1)
+execute 'cd ' . fnameescape(s:oldcwd)
+
 if s:failed > 0
     call add(s:lines, s:failed . ' 项检查失败')
 endif
